@@ -1,0 +1,12 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.env
+.streamlit/secrets.toml
+mlruns/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

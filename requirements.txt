@@ -1,0 +1,12 @@
+pandas
+numpy
+matplotlib
+seaborn
+scipy
+scikit-learn
+jupyter
+# --- Bonus semaine 1 ---
+ydata-profiling      # rapport automatique : python generate_report.py
+streamlit>=1.50      # dashboard : streamlit run app_exploration.py
+altair
+pillow<12            # contourne un bug de lecture de version dans ydata-profiling avec Pillow >= 12
