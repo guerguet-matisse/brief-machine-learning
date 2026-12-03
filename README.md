@@ -39,8 +39,8 @@ Depuis la racine du projet :
 ## Résultats de la semaine 1
 
 - **Données propres** : aucune valeur manquante, 1 doublon supprimé. 20 % de fumeurs.
-- **Le tabac domine** : 32 050 $ de charges en moyenne pour un fumeur contre 8 441 $ pour un non-fumeur (× 3,8).
-- **L'IMC ne joue que chez les fumeurs** : corrélation avec les charges de 0,81 chez les fumeurs contre 0,08 chez les non-fumeurs.
+- **Le tabac domine** : 32 050 $ de charges en moyenne (médiane 34 456 $) pour un fumeur contre 8 441 $ (médiane 7 346 $) pour un non-fumeur, soit × 3,8 en moyenne et × 4,7 en médiane.
+- **L'IMC ne joue que chez les fumeurs** : corrélation avec les charges de 0,81 chez les fumeurs contre 0,08 chez les non-fumeurs. Un fumeur obèse coûte 41 558 $ en moyenne (médiane 40 904 $) contre 21 363 $ (médiane 20 167 $) pour un fumeur non obèse.
 - **Sexe, région, enfants** : effets faibles ou nuls.
 - **Cible asymétrique** (1,52) : `log(1 + charges)` la ramène à −0,09, à tester en semaine 2.
 
