@@ -92,4 +92,4 @@ Les tâches sont suivies dans les issues du dépôt.
 
 ## Source des données
 
-Jeu de données Kaggle « Medical Cost Personal Datasets » (insurance charges). Se référer à la page Kaggle pour la licence et les conditions d'usage.
+Jeu de données Kaggle « Medical Cost Personal Datasets » (insurance charges).
