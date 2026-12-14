@@ -34,7 +34,8 @@ Ce projet construit un modèle de régression qui prédit les **charges médical
 5. [Fiabilité et limites](#5-fiabilité-et-limites)
 6. [Recommandations](#6-recommandations)
 7. [Utilisation](#7-utilisation)
-8. [Organisation du dépôt](#8-organisation-du-dépôt)
+8. [Parcours du projet](#8-parcours-du-projet)
+9. [Organisation du dépôt](#9-organisation-du-dépôt)
 
 ---
 
@@ -155,7 +156,15 @@ Le script contrôle les valeurs saisies (sexe, région, bornes d'âge et d'IMC).
 | Rapport automatique | `python generate_report.py` |
 | Dashboard d'exploration | `streamlit run app_exploration.py` |
 
-## 8. Organisation du dépôt
+## 8. Parcours du projet
+
+| Semaine | Travail | Livrables | Résultat clé |
+|---|---|---|---|
+| 1 | Exploration des données | `01_EDA_insurance.ipynb`, `rapport_eda_ydata.html`, `figures/` | Le tabac et son interaction avec l'IMC expliquent l'essentiel du coût |
+| 2 | Préparation et modèle de référence | `02_Preparation_donnees.ipynb`, `02c_Baseline_regression_lineaire.ipynb`, `preprocessing.py` | Régression linéaire de base : MAE 3 593 $, R² 0,820. Une cible en logarithme dégrade le résultat (R² 0,566) |
+| 3 | Pipeline, optimisation, mise en service | `04_Pipeline_et_validation.ipynb`, `05_Residus_et_importance.ipynb`, `train_model.py`, `predict.py`, `app_prediction.py` | Modèle retenu : MAE 2 594 $, R² 0,894 sur le jeu de test |
+
+## 9. Organisation du dépôt
 
 ```
 .
