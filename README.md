@@ -167,26 +167,38 @@ Le script contrôle les valeurs saisies (sexe, région, bornes d'âge et d'IMC).
 ## 9. Organisation du dépôt
 
 ```
-.
-├── 01_EDA_insurance.ipynb            analyse exploratoire
-├── 02_Preparation_donnees.ipynb      préparation des données
-├── 03_Baseline_et_erreurs.ipynb      modèle de référence et analyse d'erreurs
-├── 04_Pipeline_et_validation.ipynb   GridSearchCV, réglage d'alpha, comparaison, sauvegarde
-├── 05_Residus_et_importance.ipynb    résidus, importance par permutation, SHAP
-├── preprocessing.py                  chargement, découpage, pipeline de préparation
-├── train_model.py                    entraînement et sauvegarde du meilleur modèle
-├── predict.py                        prédiction en ligne de commande
-├── app_prediction.py                 application Streamlit de prédiction
-├── app_exploration.py                dashboard Streamlit d'exploration
-├── track_mlflow.py                   suivi des expériences
-├── generate_report.py                rapport automatique
-├── RAPPORT_semaine3.md               rapport de résultats détaillé
-├── LEXIQUE.md                        lexique des termes techniques (+ PDF)
-├── Presentation_*.pdf / .pptx        présentations
-├── models/best_model.joblib          pipeline final
-├── data/insurance.csv                données
-├── figures/                          graphiques
-└── reports/                          rapports générés
+brief-machine-learning/
+│
+├── data/
+│   └── insurance.csv                   données brutes
+│
+├── notebooks (à exécuter dans l'ordre)
+│   ├── 01_EDA_insurance.ipynb              1. exploration des données
+│   ├── 02_Preparation_donnees.ipynb        2. préparation
+│   ├── 02c_Baseline_regression_lineaire.ipynb   3. modèle de référence
+│   ├── 04_Pipeline_et_validation.ipynb     4. pipeline, GridSearchCV, comparaison
+│   └── 05_Residus_et_importance.ipynb      5. résidus, importance, SHAP
+│
+├── code
+│   ├── preprocessing.py                chargement, découpage, pipeline de préparation
+│   ├── train_model.py                  entraînement et sauvegarde du meilleur modèle
+│   ├── predict.py                      prédiction en ligne de commande
+│   ├── track_mlflow.py                 suivi des expériences (MLflow)
+│   ├── app_prediction.py               application Streamlit de prédiction
+│   ├── app_exploration.py              application Streamlit d'exploration
+│   └── generate_report.py              rapport d'exploration automatique
+│
+├── models/
+│   └── best_model.joblib               pipeline final (préparation + régression)
+│
+├── reports/
+│   ├── resultats_semaine3.json         métriques de tous les modèles
+│   └── rapport_eda_ydata.html          rapport d'exploration automatique
+│
+├── figures/                            graphiques (exploration, semaines 2 et 3)
+├── RAPPORT_semaine3.md                 rapport de résultats détaillé
+├── requirements.txt                    dépendances
+└── README.md
 ```
 
 Seed fixe : `42`. Montants en dollars américains ($).
