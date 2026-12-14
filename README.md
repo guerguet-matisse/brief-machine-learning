@@ -1,101 +1,183 @@
-# Prédiction des charges d'assurance
+<div align="center">
 
-Régression linéaire sur le jeu de données Kaggle « insurance » (1 337 personnes) : prédire les charges médicales annuelles (`charges`, en $) à partir de l'âge, du sexe, de l'IMC, du nombre d'enfants, du statut fumeur et de la région.
+# Prédiction des charges d'assurance santé
 
-**Avancement** : semaine 1 (analyse exploratoire) terminée. Semaine 2 : préparation des données terminée ; baseline et analyse d'erreurs à venir. Semaine 3 : pipeline final, validation croisée, sauvegarde et script de prédiction terminés.
+**Estimer le coût médical annuel d'un assuré à partir de son profil**
 
-## Structure
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-pipeline-F7931E?logo=scikitlearn&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-application-FF4B4B?logo=streamlit&logoColor=white)
+![MLflow](https://img.shields.io/badge/MLflow-suivi-0194E2)
+
+Équipe : Alex, Mauro et Matisse Guerguet
+
+</div>
+
+---
+
+## Résumé
+
+Ce projet construit un modèle de régression qui prédit les **charges médicales annuelles** (en dollars) d'un assuré à partir de six informations : âge, sexe, IMC, nombre d'enfants, statut fumeur et région.
+
+| Erreur moyenne | Qualité de prédiction | Facteur déterminant |
+|:---:|:---:|:---:|
+| **2 594 $** par assuré<br>(20 % de la charge moyenne) | **R² = 0,894**<br>sur des assurés jamais vus | **Le tabac**<br>× 3,8 sur le coût moyen |
+
+**Conclusion** : un modèle simple et explicable suffit. La régression linéaire, enrichie d'une interaction *fumeur × IMC*, réduit l'erreur de 29 % par rapport au modèle de base, et les modèles régularisés n'apportent rien de plus.
+
+## Sommaire
+
+1. [Contexte et données](#1-contexte-et-données)
+2. [Principaux enseignements](#2-principaux-enseignements)
+3. [Méthode](#3-méthode)
+4. [Résultats](#4-résultats)
+5. [Fiabilité et limites](#5-fiabilité-et-limites)
+6. [Recommandations](#6-recommandations)
+7. [Utilisation](#7-utilisation)
+8. [Organisation du dépôt](#8-organisation-du-dépôt)
+
+---
+
+## 1. Contexte et données
+
+Jeu de données public Kaggle « Medical Cost Personal Datasets » : **1 338 assurés**, **1 337 après suppression d'un doublon**, aucune valeur manquante, 20,5 % de fumeurs.
+
+| Variable | Type | Description |
+|---|---|---|
+| `age` | numérique | Âge de l'assuré |
+| `sex` | catégorielle | Sexe (femme / homme) |
+| `bmi` | numérique | Indice de masse corporelle (IMC) |
+| `children` | numérique | Nombre d'enfants à charge |
+| `smoker` | catégorielle | Fumeur (oui / non) |
+| `region` | catégorielle | Région d'habitation (4 régions des États-Unis) |
+| **`charges`** | **cible** | **Coût médical annuel facturé ($)** |
+
+## 2. Principaux enseignements
+
+- **Le tabac explique l'essentiel du coût** : 32 050 $ par an en moyenne pour un fumeur (médiane 34 456 $), contre 8 441 $ pour un non-fumeur (médiane 7 346 $).
+- **L'IMC ne pèse que chez les fumeurs** : un fumeur obèse coûte 41 558 $ en moyenne (médiane 40 904 $), contre 21 363 $ (médiane 20 167 $) pour un fumeur non obèse. Chez les non-fumeurs, la corrélation entre IMC et coût est de 0,08.
+- **Sexe, région et enfants** ont un effet faible ou nul.
+- **La cible est asymétrique** (coefficient de 1,52) : quelques assurés très coûteux tirent la moyenne vers le haut, d'où la présence des médianes à côté des moyennes.
+
+![Charges selon le statut fumeur](figures/04_charges_vs_smoker.png)
+
+## 3. Méthode
 
 ```
-.
-├── 01_EDA_insurance.ipynb    # semaine 1 : analyse exploratoire
-├── 02_Preparation_donnees.ipynb  # semaine 2 : préparation des données
-├── preprocessing.py          # pipeline de préparation réutilisable (semaine 2)
-├── 04_Pipeline_et_validation.ipynb  # semaine 3 : GridSearchCV, alpha, comparaison, joblib
-├── 05_Residus_et_importance.ipynb  # bonus : résidus, importance par permutation, SHAP
-├── track_mlflow.py           # bonus : suivi des expériences MLflow
-├── app_prediction.py         # bonus : application Streamlit « Prédiction »
-├── train_model.py            # semaine 3 : GridSearchCV, comparaison, sauvegarde du modèle
-├── predict.py                # semaine 3 : charge le modèle et prédit
-├── models/best_model.joblib  # pipeline final sauvegardé
-├── RAPPORT_semaine3.md       # rapport de résultats de la semaine 3
-├── app_exploration.py        # dashboard Streamlit (bonus)
-├── generate_report.py        # rapport automatique (bonus)
-├── Presentation_1_*.pdf      # slides de la semaine 1 (+ version .pptx)
-├── Presentation_2_*.pdf      # slides de la semaine 2, préparation (+ version .pptx)
-├── LEXIQUE.md                # lexique des termes techniques (+ version PDF)
-├── requirements.txt
-├── data/insurance.csv
-├── figures/                  # graphiques (semaine 1) ; figures/semaine2/ pour la semaine 2
-└── reports/                  # rapport ydata-profiling
+Données brutes ─► Nettoyage ─► Découpage 80/20 ─► Pipeline scikit-learn ─► Validation croisée ─► Modèle sauvegardé
+ 1 338 lignes     1 doublon    stratifié sur le     imputation, encodage,    GridSearchCV,          models/
+                  retiré       statut fumeur        mise à l'échelle,        5 plis, sur le train   best_model.joblib
+                                                    fumeur × IMC, régression
 ```
 
-## Installation
+| Étape | Choix | Justification |
+|---|---|---|
+| Découpage | 80 % train (1 069) / 20 % test (268), seed 42, stratifié sur `smoker` | Même proportion de fumeurs (20,5 %) dans les deux jeux |
+| Valeurs manquantes | Imputation par la médiane (numériques) ou la valeur la plus fréquente (catégorielles) | Aucune valeur manquante ici ; sécurité si les données changent |
+| Encodage | `OneHotEncoder(drop="first")` | Évite la redondance entre colonnes en régression linéaire |
+| Mise à l'échelle | `StandardScaler` | Nécessaire pour Ridge et Lasso, et pour comparer les coefficients |
+| Nouvelle variable | `smoker × bmi` | L'IMC n'agit que chez les fumeurs (voir section 2) |
+| Validation | `GridSearchCV`, 5 plis, critère MAE | Le test n'est utilisé qu'une fois, après le choix du modèle |
+| Modèles comparés | Régression linéaire, Ridge, Lasso, ElasticNet | `alpha` de 0,001 à 100 ; `l1_ratio` de 0,1 à 0,9 pour ElasticNet |
 
+Tout est appris sur le train uniquement, à l'intérieur d'un `Pipeline` : aucune fuite de données. Le modèle sauvegardé accepte directement des données brutes.
+
+## 4. Résultats
+
+Évaluation sur 268 assurés mis de côté et jamais utilisés pour le réglage.
+
+| Modèle | MAE (validation croisée) | MAE (test) | RMSE (test) | R² (test) |
+|---|---:|---:|---:|---:|
+| Naïf : toujours la moyenne | : | 9 081 $ | 12 013 $ | −0,001 |
+| Régression linéaire, variables de base | 4 393 $ | 3 593 $ | 5 087 $ | 0,820 |
+| Ridge / Lasso / ElasticNet, variables de base | 4 393 $ | 3 593 $ | 5 087 $ | 0,820 |
+| **Régression linéaire + fumeur × IMC (retenu)** | **3 133 $** | **2 594 $** | **3 906 $** | **0,894** |
+| Ridge / Lasso / ElasticNet + fumeur × IMC | 3 133 $ | 2 584 à 2 594 $ | 3 898 à 3 906 $ | 0,894 à 0,895 |
+
+*MAE : erreur moyenne en dollars. RMSE : erreur qui pénalise davantage les gros écarts. R² : part de la variation des charges expliquée par le modèle (1 = parfait).*
+
+**Choix du modèle** : à performance égale, la régression linéaire est la plus simple et la plus lisible. Le meilleur `alpha` est le plus petit de la grille (0,001), donc la régularisation n'aide pas : avec 1 069 assurés pour 9 variables, le modèle ne sur-apprend pas. L'avance de 10 $ d'ElasticNet sur le test est du bruit (l'écart entre plis est de 233 $).
+
+![Comparaison des modèles](figures/semaine3/02_comparaison_modeles.png)
+
+**Importance des variables** (hausse de l'erreur quand la colonne est mélangée) : fumeur 6 642 $, âge 2 567 $, IMC 1 484 $, enfants 83 $, région 24 $, sexe ≈ 0.
+
+![Importance des variables](figures/semaine3/06_importance_permutation.png)
+
+## 5. Fiabilité et limites
+
+| Segment (jeu de test) | Assurés | Erreur moyenne |
+|---|---:|---:|
+| Non-fumeur, IMC < 30 | 116 | 2 049 $ |
+| Non-fumeur, IMC ≥ 30 | 97 | 2 197 $ |
+| Fumeur, IMC < 30 | 25 | 4 527 $ |
+| Fumeur, IMC ≥ 30 | 30 | 4 372 $ |
+
+- **Fumeurs** : 20 % des assurés mais 35 % de l'erreur totale. L'erreur y est environ deux fois plus forte, dans les deux sens.
+- **Cas extrêmes** : 11 non-fumeurs sont sous-estimés de 5 000 à 19 000 $. Ce sont les plus gros écarts individuels, et les variables disponibles ne les expliquent pas.
+- **Taille des données** : 1 337 assurés, dont 55 fumeurs dans le jeu de test. Les erreurs par segment sont indicatives.
+- **Résidus non normaux** : les intervalles de confiance théoriques de la régression linéaire ne sont pas fiables ; la fourchette de l'application repose sur l'erreur observée.
+- **Cible logarithmique** : testée et écartée, elle dégrade le résultat (R² 0,566).
+
+## 6. Recommandations
+
+1. **Usage** : estimer un ordre de grandeur du coût annuel d'un profil, avec une marge d'environ ± 2 100 $ pour un non-fumeur et ± 4 450 $ pour un fumeur.
+2. **Précaution** : ne pas fixer seul le tarif d'un assuré fumeur, où l'incertitude est la plus forte.
+3. **Qualité des données** : le statut fumeur est la variable décisive ; il doit être renseigné de façon fiable.
+4. **Amélioration** : tester un modèle non linéaire (arbres, boosting) pour mieux capter les interactions chez les fumeurs, et enrichir les données (antécédents, historique de soins) pour expliquer les cas extrêmes.
+
+## 7. Utilisation
+
+**Installation**
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # macOS / Linux : source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-## Utilisation
+**Prédire**
+```bash
+python predict.py --age 45 --sex male --bmi 32.5 --children 2 --smoker yes --region southeast
+# Charges prédites : 36 128 $
 
-Depuis la racine du projet :
+python predict.py --csv clients.csv --out predictions.csv    # colonnes : age,sex,bmi,children,smoker,region
+streamlit run app_prediction.py                              # interface web
+```
+Le script contrôle les valeurs saisies (sexe, région, bornes d'âge et d'IMC). Le fichier `.joblib` doit être rechargé avec la même version majeure de scikit-learn.
 
-| Action | Commande |
+**Reproduire l'analyse**
+
+| Étape | Commande |
 |---|---|
-| Analyse et graphiques | `jupyter lab`, puis ouvrir `01_EDA_insurance.ipynb` |
+| Entraîner, comparer et sauvegarder le modèle | `python train_model.py` |
+| Suivi des expériences (MLflow) | `python track_mlflow.py`, puis `mlflow ui --backend-store-uri sqlite:///mlflow.db` |
+| Analyse exploratoire | `jupyter lab`, puis `01_EDA_insurance.ipynb` |
 | Rapport automatique | `python generate_report.py` |
-| Dashboard | `streamlit run app_exploration.py` |
-| Notebook semaine 3 | `jupyter lab`, puis ouvrir `04_Pipeline_et_validation.ipynb` |
-| Application de prédiction | `streamlit run app_prediction.py` |
-| Suivi MLflow | `python track_mlflow.py`, puis `mlflow ui --backend-store-uri sqlite:///mlflow.db` |
-| Résidus, importance, SHAP | `jupyter lab`, puis ouvrir `05_Residus_et_importance.ipynb` |
-| Entraîner et sauvegarder le modèle | `python train_model.py` |
-| Prédire un client | `python predict.py --age 45 --sex male --bmi 32.5 --children 2 --smoker yes --region southeast` |
-| Prédire un fichier | `python predict.py --csv clients.csv --out predictions.csv` |
+| Dashboard d'exploration | `streamlit run app_exploration.py` |
 
-## Résultats de la semaine 1
+## 8. Organisation du dépôt
 
-- **Données propres** : aucune valeur manquante, 1 doublon supprimé. 20 % de fumeurs.
-- **Le tabac domine** : 32 050 $ de charges en moyenne (médiane 34 456 $) pour un fumeur contre 8 441 $ (médiane 7 346 $) pour un non-fumeur, soit × 3,8 en moyenne et × 4,7 en médiane.
-- **L'IMC ne joue que chez les fumeurs** : corrélation avec les charges de 0,81 chez les fumeurs contre 0,08 chez les non-fumeurs. Un fumeur obèse coûte 41 558 $ en moyenne (médiane 40 904 $) contre 21 363 $ (médiane 20 167 $) pour un fumeur non obèse.
-- **Sexe, région, enfants** : effets faibles ou nuls.
-- **Cible asymétrique** (1,52) : `log(1 + charges)` la ramène à −0,09, à tester en semaine 2.
+```
+.
+├── 01_EDA_insurance.ipynb            analyse exploratoire
+├── 02_Preparation_donnees.ipynb      préparation des données
+├── 03_Baseline_et_erreurs.ipynb      modèle de référence et analyse d'erreurs
+├── 04_Pipeline_et_validation.ipynb   GridSearchCV, réglage d'alpha, comparaison, sauvegarde
+├── 05_Residus_et_importance.ipynb    résidus, importance par permutation, SHAP
+├── preprocessing.py                  chargement, découpage, pipeline de préparation
+├── train_model.py                    entraînement et sauvegarde du meilleur modèle
+├── predict.py                        prédiction en ligne de commande
+├── app_prediction.py                 application Streamlit de prédiction
+├── app_exploration.py                dashboard Streamlit d'exploration
+├── track_mlflow.py                   suivi des expériences
+├── generate_report.py                rapport automatique
+├── RAPPORT_semaine3.md               rapport de résultats détaillé
+├── LEXIQUE.md                        lexique des termes techniques (+ PDF)
+├── Presentation_*.pdf / .pptx        présentations
+├── models/best_model.joblib          pipeline final
+├── data/insurance.csv                données
+├── figures/                          graphiques
+└── reports/                          rapports générés
+```
 
-## Résultats de la semaine 2 (préparation des données)
-
-- **Pipeline** : imputation de sécurité (médiane / valeur la plus fréquente), `OneHotEncoder(drop="first")` pour les 3 variables catégorielles, `StandardScaler` pour les numériques. 6 colonnes brutes deviennent 8 colonnes. Tout est appris sur le train uniquement.
-- **Bonus** : `smoker × bmi` est justifiée (R² en validation croisée de 0,72 à 0,82 ; erreur moyenne de 4 393 $ à 3 133 $). `age²` n'apporte presque rien et n'est pas retenue.
-- **Utilisation** : `build_preprocessor(["smoker_x_bmi"])` s'intègre dans un `Pipeline` scikit-learn (voir `preprocessing.py`).
-
-## Résultats de la semaine 3 (pipeline final)
-
-`GridSearchCV` (5 plis sur le train) sur Ridge, Lasso et ElasticNet, avec et sans `smoker × bmi`. Détail dans `RAPPORT_semaine3.md`.
-
-| Modèle | MAE CV | MAE test | RMSE test | R² test |
-|---|---|---|---|---|
-| Naïf (moyenne) | : | 9 081 $ | 12 013 $ | −0,001 |
-| Régression linéaire (base) | 4 393 $ | 3 593 $ | 5 087 $ | 0,820 |
-| Ridge / Lasso / ElasticNet (base) | 4 393 $ | 3 593 $ | 5 087 $ | 0,820 |
-| **Régression linéaire + smoker×bmi (retenu)** | **3 133 $** | **2 594 $** | **3 906 $** | **0,894** |
-| Ridge / Lasso / ElasticNet + smoker×bmi | 3 133 $ | 2 584 à 2 594 $ | 3 898 à 3 906 $ | 0,894 à 0,895 |
-
-- **Seule `smoker × bmi` améliore** le modèle (MAE CV −29 %). La régularisation n'apporte rien : le meilleur `alpha` est le plus petit de la grille.
-- **Modèle retenu** : régression linéaire + `smoker × bmi`, le plus simple à performance égale. Erreur moyenne de 2 594 $, soit 20 % de la charge moyenne.
-
-### Bonus de la semaine 3
-
-- **Résidus** : erreur centrée sur −1 522 $ (médiane), longue queue de sous-estimations. Les fumeurs sont 20 % des clients mais 35 % de l'erreur totale ; les plus gros écarts individuels sont 11 non-fumeurs sous-estimés de 5 000 à 19 000 $.
-- **Importance par permutation** (hausse de la MAE) : fumeur 6 642 $, âge 2 567 $, IMC 1 484 $, enfants 83 $, région 24 $, sexe ≈ 0.
-- **SHAP** : `smoker_yes` et `smoker_x_bmi` se lisent ensemble ; l'âge vient ensuite.
-- **MLflow** : 8 runs (4 modèles × 2 jeux de features) dans `mlflow.db`.
-- **Application Streamlit** : formulaire client, prédiction en $, fourchette indicative (± MAE du segment) et contribution de chaque variable.
-
-## Reproductibilité
-
-Seed fixe : `42`. Pillow est limité à `< 12` dans `requirements.txt` car `ydata-profiling` plante avec Pillow 12 ou plus.
-
-## Données
-
-Kaggle, « Medical Cost Personal Datasets » : voir la page du jeu de données pour la licence.
+Seed fixe : `42`. Montants en dollars américains ($).
