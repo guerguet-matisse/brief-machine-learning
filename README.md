@@ -11,6 +11,7 @@ Régression linéaire sur le jeu de données Kaggle « insurance » (1 337 perso
 ├── 01_EDA_insurance.ipynb    # semaine 1 : analyse exploratoire
 ├── 02_Preparation_donnees.ipynb  # semaine 2 : préparation des données
 ├── preprocessing.py          # pipeline de préparation réutilisable (semaine 2)
+├── 04_Pipeline_et_validation.ipynb  # semaine 3 : GridSearchCV, alpha, comparaison, joblib
 ├── train_model.py            # semaine 3 : GridSearchCV, comparaison, sauvegarde du modèle
 ├── predict.py                # semaine 3 : charge le modèle et prédit
 ├── models/best_model.joblib  # pipeline final sauvegardé
@@ -43,6 +44,7 @@ Depuis la racine du projet :
 | Analyse et graphiques | `jupyter lab`, puis ouvrir `01_EDA_insurance.ipynb` |
 | Rapport automatique | `python generate_report.py` |
 | Dashboard | `streamlit run app_exploration.py` |
+| Notebook semaine 3 | `jupyter lab`, puis ouvrir `04_Pipeline_et_validation.ipynb` |
 | Entraîner et sauvegarder le modèle | `python train_model.py` |
 | Prédire un client | `python predict.py --age 45 --sex male --bmi 32.5 --children 2 --smoker yes --region southeast` |
 | Prédire un fichier | `python predict.py --csv clients.csv --out predictions.csv` |
