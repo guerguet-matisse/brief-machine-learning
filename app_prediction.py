@@ -3,11 +3,13 @@
     streamlit run app_prediction.py
 """
 import joblib
+import numpy as np
 import pandas as pd
 import streamlit as st
+from sklearn.inspection import permutation_importance
 
 import preprocessing  # noqa: F401  (nécessaire pour charger le pipeline)
-from preprocessing import load_data, split_data
+from preprocessing import SEED, load_data, split_data
 
 MODEL_PATH = "models/best_model.joblib"
 # Erreur moyenne (MAE) mesurée sur le test, par statut fumeur (RAPPORT_semaine3.md, section 4)
@@ -32,6 +34,61 @@ try:
     modele, moyenne_train, base = charger()
 except FileNotFoundError:
     st.error("Modèle introuvable. Lancer d'abord `python train_model.py`.")
+    st.stop()
+
+VARIABLES = {"smoker": "Fumeur", "age": "Âge", "bmi": "IMC", "children": "Enfants", "region": "Région", "sex": "Sexe"}
+
+
+@st.cache_data
+def importance():
+    _, X_test, _, y_test = split_data(load_data())
+    r = permutation_importance(modele, X_test, y_test, scoring="neg_mean_absolute_error", n_repeats=30, random_state=SEED)
+    return pd.Series(r.importances_mean, index=[VARIABLES[c] for c in X_test.columns]).sort_values()
+
+
+def effets():
+    """Effets en $ par unité réelle (les coefficients du modèle portent sur des variables standardisées)."""
+    coef = pd.Series(modele.named_steps["model"].coef_, index=modele.named_steps["prep"].get_feature_names_out())
+    ech = modele.named_steps["prep"].named_steps["columns"].named_transformers_["num"].named_steps["scaler"].scale_
+    ech = pd.Series(ech, index=["age", "bmi", "children", "smoker_x_bmi"])
+    return coef, ech
+
+
+def page_explication():
+    st.title("Comprendre le modèle")
+    st.subheader("Variables les plus importantes")
+    st.caption("Hausse de l'erreur moyenne ($) quand la colonne est mélangée au hasard sur le jeu de test : plus la barre est longue, plus le modèle en dépend.")
+    st.bar_chart(importance(), horizontal=True)
+
+    coef, ech = effets()
+    st.subheader("Effet de chaque variable sur la charge annuelle")
+    st.caption("Effet moyen en $, toutes choses égales par ailleurs.")
+    tableau = pd.DataFrame({
+        "Variable": ["Âge (par année)", "Enfants (par enfant)", "IMC chez un non-fumeur (par point)", "Homme (vs femme)",
+                     "Région nord-ouest (vs nord-est)", "Région sud-est (vs nord-est)", "Région sud-ouest (vs nord-est)"],
+        "Effet": [coef["age"] / ech["age"], coef["children"] / ech["children"], coef["bmi"] / ech["bmi"], coef["sex_male"],
+                  coef["region_northwest"], coef["region_southeast"], coef["region_southwest"]]})
+    tableau["Effet"] = tableau["Effet"].map(lambda v: ("+" if v > 0 else "−") + usd(abs(v)))
+    st.dataframe(tableau, hide_index=True, width="stretch")
+    pente = coef["smoker_x_bmi"] / ech["smoker_x_bmi"]
+    st.markdown("**Fumer ajoute un surcoût qui dépend de l'IMC** (interaction fumeur × IMC) :")
+    cols = st.columns(3)
+    for col, imc in zip(cols, (22, 30, 38)):
+        col.metric(f"IMC {imc}", "+" + usd(coef["smoker_yes"] + pente * imc))
+    st.caption(f"Un point d'IMC coûte environ {usd(coef['bmi'] / ech['bmi'] + pente)} de plus chez un fumeur, contre {usd(coef['bmi'] / ech['bmi'])} chez un non-fumeur.")
+
+    st.subheader("Limites")
+    st.markdown(
+        "- **Marge d'erreur** : environ ± 2 100 $ pour un non-fumeur et ± 4 450 $ pour un fumeur (erreur moyenne sur le test).\n"
+        "- **Fumeurs** : 20 % des assurés mais 35 % de l'erreur totale ; ne pas fixer seul un tarif.\n"
+        "- **Cas extrêmes** : quelques non-fumeurs sont sous-estimés de 5 000 à 19 000 $, non expliqués par les variables disponibles.\n"
+        "- **Hypothèses** : la relation n'est pas parfaitement linéaire et les erreurs ne sont pas normales ; les intervalles de confiance théoriques ne sont pas fiables.\n"
+        "- **Données** : 1 337 assurés (55 fumeurs dans le test) : les erreurs par segment sont indicatives.")
+
+
+page = st.sidebar.radio("Page", ["Prédiction", "Explication du modèle"])
+if page == "Explication du modèle":
+    page_explication()
     st.stop()
 
 st.title("Prédiction des charges d'assurance")

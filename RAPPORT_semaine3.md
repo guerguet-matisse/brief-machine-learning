@@ -23,6 +23,18 @@ Choisir et figer le meilleur modèle de régression linéaire pour prédire `cha
 | Lasso | + smoker×bmi | alpha = 0,001 | 3 133 $ | 0,819 | 2 594 $ | 3 906 $ | 0,894 |
 | ElasticNet | + smoker×bmi | alpha = 0,001 ; l1 = 0,9 | 3 133 $ | 0,819 | 2 584 $ | 3 898 $ | 0,895 |
 
+### Points forts et points faibles
+
+| Modèle | Points forts | Points faibles |
+|---|---|---|
+| Naïf (moyenne) | Référence de comparaison | Aucune capacité de prédiction (R² ≈ 0) |
+| Régression linéaire (base) | Simple, coefficients lisibles | Ne voit pas que l'IMC n'agit que chez les fumeurs (MAE test 3 593 $) |
+| Ridge | Stable si les variables sont corrélées | Aucun gain ici : le meilleur `alpha` est le plus petit de la grille |
+| Lasso | Peut éliminer des variables inutiles | N'en élimine aucune ici ; aucun gain |
+| ElasticNet | Combine Ridge et Lasso | Deux réglages (`alpha`, `l1_ratio`) pour 10 $ de gain, soit du bruit |
+| **Régression linéaire + fumeur × IMC (retenu)** | Meilleure erreur en validation croisée, aucun réglage, entièrement explicable | Relation non parfaitement linéaire ; erreur forte chez les fumeurs |
+| Ridge / Lasso / ElasticNet + fumeur × IMC | Mêmes performances que le retenu | Complexité inutile ; aucun gain mesurable |
+
 Écart-type de la MAE entre les 5 plis : ≈ 357 $ (base) et ≈ 233 $ (avec `smoker×bmi`).
 
 ## 3. Ce que montrent les résultats
@@ -30,6 +42,7 @@ Choisir et figer le meilleur modèle de régression linéaire pour prédire `cha
 2. **La régularisation n'apporte rien ici** : le meilleur `alpha` est la plus petite valeur de la grille (0,001), c'est-à-dire pratiquement pas de pénalité. Avec 1 069 lignes et 8 à 9 colonnes, le modèle ne sur-apprend pas ; Ridge, Lasso et ElasticNet donnent les mêmes scores que la régression linéaire simple.
 3. **ElasticNet « gagne » de 10 $ sur le test** (2 584 $ contre 2 594 $) : cet écart est très inférieur à l'écart-type entre plis (233 $), donc c'est du bruit, pas une amélioration.
 4. **Pas de sur-apprentissage visible** : le R² test (0,894) est proche du R² CV (0,819) ; le test est même un peu meilleur, ce qui reflète la composition de ce découpage (268 lignes) plus que le modèle.
+5. **Hypothèses de la régression** (notebook 05, sur le train) : la **linéarité est rejetée** (test RESET, p < 0,001) ; le test de Breusch-Pagan ne rejette pas la variance constante (p = 0,39), mais le test de Levene montre que fumeurs et non-fumeurs n'ont pas la même dispersion d'erreur (p < 0,001). Les prédictions restent utilisables ; les tests statistiques classiques (p-valeurs, intervalles de confiance) de la régression ne sont pas fiables.
 
 ## 4. Modèle retenu
 **`LinearRegression` + `smoker × bmi`**, car à performance équivalente c'est le plus simple et le plus lisible (aucun hyperparamètre, coefficients interprétables).

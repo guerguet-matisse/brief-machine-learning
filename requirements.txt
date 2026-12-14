@@ -13,3 +13,4 @@ pillow<12            # contourne un bug de lecture de version dans ydata-profili
 joblib
 mlflow
 shap
+statsmodels

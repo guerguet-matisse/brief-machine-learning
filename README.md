@@ -9,7 +9,7 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-application-FF4B4B?logo=streamlit&logoColor=white)
 ![MLflow](https://img.shields.io/badge/MLflow-suivi-0194E2)
 
-Équipe : Alex, Mauro et Matisse 
+Équipe : Alex, Mauro et Matisse Guerguet
 
 </div>
 
@@ -116,7 +116,7 @@ Tout est appris sur le train uniquement, à l'intérieur d'un `Pipeline` : aucun
 - **Fumeurs** : 20 % des assurés mais 35 % de l'erreur totale. L'erreur y est environ deux fois plus forte, dans les deux sens.
 - **Cas extrêmes** : 11 non-fumeurs sont sous-estimés de 5 000 à 19 000 $. Ce sont les plus gros écarts individuels, et les variables disponibles ne les expliquent pas.
 - **Taille des données** : 1 337 assurés, dont 55 fumeurs dans le jeu de test. Les erreurs par segment sont indicatives.
-- **Résidus non normaux** : les intervalles de confiance théoriques de la régression linéaire ne sont pas fiables ; la fourchette de l'application repose sur l'erreur observée.
+- **Hypothèses de la régression** : les résidus ne sont pas normaux et le test RESET rejette la linéarité parfaite de la relation. Les intervalles de confiance théoriques ne sont pas fiables ; la fourchette de l'application repose sur l'erreur observée.
 - **Cible logarithmique** : testée et écartée, elle dégrade le résultat (R² 0,566).
 
 ## 6. Recommandations
@@ -141,7 +141,7 @@ python predict.py --age 45 --sex male --bmi 32.5 --children 2 --smoker yes --reg
 # Charges prédites : 36 128 $
 
 python predict.py --csv clients.csv --out predictions.csv    # colonnes : age,sex,bmi,children,smoker,region
-streamlit run app_prediction.py                              # interface web
+streamlit run app_prediction.py                              # interface web : page Prédiction et page Explication
 ```
 Le script contrôle les valeurs saisies (sexe, région, bornes d'âge et d'IMC). Le fichier `.joblib` doit être rechargé avec la même version majeure de scikit-learn.
 
