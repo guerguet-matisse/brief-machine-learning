@@ -9,7 +9,7 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-application-FF4B4B?logo=streamlit&logoColor=white)
 ![MLflow](https://img.shields.io/badge/MLflow-suivi-0194E2)
 
-Équipe : Alex, Mauro et Matisse Guerguet
+Équipe : Alex, Mauro et Matisse 
 
 </div>
 
