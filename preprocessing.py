@@ -13,6 +13,7 @@ Utilisation par les autres membres du groupe :
 Pour la suite (semaine 3), `prep` s'intègre directement dans un Pipeline scikit-learn :
     Pipeline([("prep", build_preprocessor()), ("model", Ridge())])
 """
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
@@ -56,6 +57,11 @@ def add_features(X: pd.DataFrame, features=NEW_FEATURES) -> pd.DataFrame:
     return X
 
 
+def _names_out(_, names, extra):
+    """Noms de colonnes après ajout des features (fonction de module : nécessaire pour sauvegarder avec joblib)."""
+    return list(names) + list(extra)
+
+
 def build_preprocessor(extra_features=()) -> Pipeline:
     """Pipeline de préparation : [features] -> imputation -> mise à l'échelle (num) / encodage (cat).
 
@@ -84,7 +90,7 @@ def build_preprocessor(extra_features=()) -> Pipeline:
     )
     if extra:
         features = FunctionTransformer(add_features, kw_args={"features": tuple(extra)},
-                                       feature_names_out=lambda _, names: list(names) + extra)
+                                       feature_names_out=partial(_names_out, extra=tuple(extra)))
     else:
         features = FunctionTransformer(feature_names_out="one-to-one")  # identité
     pipeline = Pipeline([("features", features), ("columns", colonnes)])

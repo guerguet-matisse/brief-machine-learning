@@ -2,7 +2,7 @@
 
 Régression linéaire sur le jeu de données Kaggle « insurance » (1 337 personnes) : prédire les charges médicales annuelles (`charges`, en $) à partir de l'âge, du sexe, de l'IMC, du nombre d'enfants, du statut fumeur et de la région.
 
-**Avancement** : semaine 1 (analyse exploratoire) terminée. Semaine 2 : préparation des données terminée ; baseline et analyse d'erreurs à venir. Semaine 3 (pipeline et optimisation) à venir.
+**Avancement** : semaine 1 (analyse exploratoire) terminée. Semaine 2 : préparation des données terminée ; baseline et analyse d'erreurs à venir. Semaine 3 : pipeline final, validation croisée, sauvegarde et script de prédiction terminés.
 
 ## Structure
 
@@ -11,10 +11,15 @@ Régression linéaire sur le jeu de données Kaggle « insurance » (1 337 perso
 ├── 01_EDA_insurance.ipynb    # semaine 1 : analyse exploratoire
 ├── 02_Preparation_donnees.ipynb  # semaine 2 : préparation des données
 ├── preprocessing.py          # pipeline de préparation réutilisable (semaine 2)
+├── train_model.py            # semaine 3 : GridSearchCV, comparaison, sauvegarde du modèle
+├── predict.py                # semaine 3 : charge le modèle et prédit
+├── models/best_model.joblib  # pipeline final sauvegardé
+├── RAPPORT_semaine3.md       # rapport de résultats de la semaine 3
 ├── app_exploration.py        # dashboard Streamlit (bonus)
 ├── generate_report.py        # rapport automatique (bonus)
 ├── Presentation_1_*.pdf      # slides de la semaine 1 (+ version .pptx)
 ├── Presentation_2_*.pdf      # slides de la semaine 2, préparation (+ version .pptx)
+├── LEXIQUE.md                # lexique des termes techniques (+ version PDF)
 ├── requirements.txt
 ├── data/insurance.csv
 ├── figures/                  # graphiques (semaine 1) ; figures/semaine2/ pour la semaine 2
@@ -38,6 +43,9 @@ Depuis la racine du projet :
 | Analyse et graphiques | `jupyter lab`, puis ouvrir `01_EDA_insurance.ipynb` |
 | Rapport automatique | `python generate_report.py` |
 | Dashboard | `streamlit run app_exploration.py` |
+| Entraîner et sauvegarder le modèle | `python train_model.py` |
+| Prédire un client | `python predict.py --age 45 --sex male --bmi 32.5 --children 2 --smoker yes --region southeast` |
+| Prédire un fichier | `python predict.py --csv clients.csv --out predictions.csv` |
 
 ## Résultats de la semaine 1
 
@@ -52,6 +60,21 @@ Depuis la racine du projet :
 - **Pipeline** : imputation de sécurité (médiane / valeur la plus fréquente), `OneHotEncoder(drop="first")` pour les 3 variables catégorielles, `StandardScaler` pour les numériques. 6 colonnes brutes deviennent 8 colonnes. Tout est appris sur le train uniquement.
 - **Bonus** : `smoker × bmi` est justifiée (R² en validation croisée de 0,72 à 0,82 ; erreur moyenne de 4 393 $ à 3 133 $). `age²` n'apporte presque rien et n'est pas retenue.
 - **Utilisation** : `build_preprocessor(["smoker_x_bmi"])` s'intègre dans un `Pipeline` scikit-learn (voir `preprocessing.py`).
+
+## Résultats de la semaine 3 (pipeline final)
+
+`GridSearchCV` (5 plis sur le train) sur Ridge, Lasso et ElasticNet, avec et sans `smoker × bmi`. Détail dans `RAPPORT_semaine3.md`.
+
+| Modèle | MAE CV | MAE test | RMSE test | R² test |
+|---|---|---|---|---|
+| Naïf (moyenne) | : | 9 081 $ | 12 013 $ | −0,001 |
+| Régression linéaire (base) | 4 393 $ | 3 593 $ | 5 087 $ | 0,820 |
+| Ridge / Lasso / ElasticNet (base) | 4 393 $ | 3 593 $ | 5 087 $ | 0,820 |
+| **Régression linéaire + smoker×bmi (retenu)** | **3 133 $** | **2 594 $** | **3 906 $** | **0,894** |
+| Ridge / Lasso / ElasticNet + smoker×bmi | 3 133 $ | 2 584 à 2 594 $ | 3 898 à 3 906 $ | 0,894 à 0,895 |
+
+- **Seule `smoker × bmi` améliore** le modèle (MAE CV −29 %). La régularisation n'apporte rien : le meilleur `alpha` est le plus petit de la grille.
+- **Modèle retenu** : régression linéaire + `smoker × bmi`, le plus simple à performance égale. Erreur moyenne de 2 594 $, soit 20 % de la charge moyenne.
 
 ## Reproductibilité
 
