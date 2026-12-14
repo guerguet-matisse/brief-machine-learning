@@ -47,7 +47,7 @@ Erreur par segment sur le test (erreur = réel − prédit ; positif = sous-esti
 | Fumeur, IMC < 30 | 25 | 4 527 $ | −1 194 $ |
 | Fumeur, IMC ≥ 30 | 30 | 4 372 $ | +1 804 $ |
 
-L'erreur se concentre sur les fumeurs, mais elle est nettement plus faible qu'avec la baseline (9 481 $ et 7 378 $ pour les deux groupes de fumeurs).
+L'erreur par client est environ deux fois plus forte chez les fumeurs (20 % des clients, 35 % de l'erreur totale), mais nettement plus faible qu'avec la baseline (9 481 $ et 7 378 $ pour les deux groupes de fumeurs). Les plus gros écarts individuels sont pourtant des non-fumeurs : 11 d'entre eux sont sous-estimés de 5 000 à 19 000 $ (détail dans le notebook 05).
 
 ## 5. Recommandation métier
 - Utiliser ce modèle pour **estimer un ordre de grandeur de la charge annuelle**, avec une marge d'environ ± 2 600 $ pour un non-fumeur et ± 4 500 $ pour un fumeur (MAE par segment).

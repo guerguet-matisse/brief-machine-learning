@@ -11,3 +11,5 @@ streamlit>=1.50      # dashboard : streamlit run app_exploration.py
 altair
 pillow<12            # contourne un bug de lecture de version dans ydata-profiling avec Pillow >= 12
 joblib
+mlflow
+shap

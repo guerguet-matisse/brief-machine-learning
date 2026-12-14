@@ -12,6 +12,9 @@ Régression linéaire sur le jeu de données Kaggle « insurance » (1 337 perso
 ├── 02_Preparation_donnees.ipynb  # semaine 2 : préparation des données
 ├── preprocessing.py          # pipeline de préparation réutilisable (semaine 2)
 ├── 04_Pipeline_et_validation.ipynb  # semaine 3 : GridSearchCV, alpha, comparaison, joblib
+├── 05_Residus_et_importance.ipynb  # bonus : résidus, importance par permutation, SHAP
+├── track_mlflow.py           # bonus : suivi des expériences MLflow
+├── app_prediction.py         # bonus : application Streamlit « Prédiction »
 ├── train_model.py            # semaine 3 : GridSearchCV, comparaison, sauvegarde du modèle
 ├── predict.py                # semaine 3 : charge le modèle et prédit
 ├── models/best_model.joblib  # pipeline final sauvegardé
@@ -45,6 +48,9 @@ Depuis la racine du projet :
 | Rapport automatique | `python generate_report.py` |
 | Dashboard | `streamlit run app_exploration.py` |
 | Notebook semaine 3 | `jupyter lab`, puis ouvrir `04_Pipeline_et_validation.ipynb` |
+| Application de prédiction | `streamlit run app_prediction.py` |
+| Suivi MLflow | `python track_mlflow.py`, puis `mlflow ui --backend-store-uri sqlite:///mlflow.db` |
+| Résidus, importance, SHAP | `jupyter lab`, puis ouvrir `05_Residus_et_importance.ipynb` |
 | Entraîner et sauvegarder le modèle | `python train_model.py` |
 | Prédire un client | `python predict.py --age 45 --sex male --bmi 32.5 --children 2 --smoker yes --region southeast` |
 | Prédire un fichier | `python predict.py --csv clients.csv --out predictions.csv` |
@@ -77,6 +83,14 @@ Depuis la racine du projet :
 
 - **Seule `smoker × bmi` améliore** le modèle (MAE CV −29 %). La régularisation n'apporte rien : le meilleur `alpha` est le plus petit de la grille.
 - **Modèle retenu** : régression linéaire + `smoker × bmi`, le plus simple à performance égale. Erreur moyenne de 2 594 $, soit 20 % de la charge moyenne.
+
+### Bonus de la semaine 3
+
+- **Résidus** : erreur centrée sur −1 522 $ (médiane), longue queue de sous-estimations. Les fumeurs sont 20 % des clients mais 35 % de l'erreur totale ; les plus gros écarts individuels sont 11 non-fumeurs sous-estimés de 5 000 à 19 000 $.
+- **Importance par permutation** (hausse de la MAE) : fumeur 6 642 $, âge 2 567 $, IMC 1 484 $, enfants 83 $, région 24 $, sexe ≈ 0.
+- **SHAP** : `smoker_yes` et `smoker_x_bmi` se lisent ensemble ; l'âge vient ensuite.
+- **MLflow** : 8 runs (4 modèles × 2 jeux de features) dans `mlflow.db`.
+- **Application Streamlit** : formulaire client, prédiction en $, fourchette indicative (± MAE du segment) et contribution de chaque variable.
 
 ## Reproductibilité
 
