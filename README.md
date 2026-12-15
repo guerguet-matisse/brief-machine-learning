@@ -9,7 +9,7 @@
 ![Streamlit](https://img.shields.io/badge/Streamlit-application-FF4B4B?logo=streamlit&logoColor=white)
 ![MLflow](https://img.shields.io/badge/MLflow-suivi-0194E2)
 
-Équipe : Alex, Mauro et Matisse 
+Équipe : Alex, Mauro et Matisse Guerguet
 
 </div>
 
@@ -196,6 +196,7 @@ brief-machine-learning/
 │   └── rapport_eda_ydata.html          rapport d'exploration automatique
 │
 ├── figures/                            graphiques (exploration, semaines 2 et 3)
+├── presentations/                      présentations PDF des semaines 1, 2 et 3
 ├── RAPPORT_semaine3.md                 rapport de résultats détaillé
 ├── requirements.txt                    dépendances
 └── README.md
